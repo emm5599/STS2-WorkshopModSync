@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.1.0</Version>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <Sts2Path Condition="'$(Sts2Path)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../..'))</Sts2Path>
+    <Sts2ManagedDir Condition="'$(Sts2ManagedDir)' == ''">$(Sts2Path)/data_sts2_windows_x86_64</Sts2ManagedDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="sts2" HintPath="$(Sts2ManagedDir)/sts2.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(Sts2ManagedDir)/0Harmony.dll" Private="false" />
+    <Reference Include="GodotSharp" HintPath="$(Sts2ManagedDir)/GodotSharp.dll" Private="false" />
+    <Reference Include="Steamworks.NET" HintPath="$(Sts2ManagedDir)/Steamworks.NET.dll" Private="false" />
+    <Compile Remove="Tests/**/*.cs;Public/**/*.cs" />
+    <None Update="WorkshopModSync.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
