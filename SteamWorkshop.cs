@@ -14,7 +14,7 @@ internal interface IWorkshop
 }
 
 internal sealed record StagedPackage(IReadOnlyList<PackageMod> Mods, Func<CancellationToken, Task> Activate,
-    IReadOnlyList<ulong>? Children = null);
+    IReadOnlyList<ulong>? Children = null, ModSource Source = ModSource.SteamWorkshop);
 
 internal sealed record PackageMod(ModManifest Manifest, string Folder)
 {

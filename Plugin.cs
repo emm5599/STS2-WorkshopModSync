@@ -115,7 +115,7 @@ internal static class Plugin
             {
                 void ShowProgress(string status) => job.Publish($"{ready + failures.Count + 1}/{count}  {status}");
                 var sync = new RoomSync(room, local, mappings, new SteamWorkshop { Progress = ShowProgress },
-                    GameBuild.Current().Version, ShowProgress);
+                    GameBuild.Current().Version, ShowProgress, NextLaunch.Enable);
                 foreach (var wireName in room.Missing)
                 {
                     try
@@ -145,10 +145,10 @@ internal static class Plugin
             }
 
             var summary = ready == count
-                ? Text($"已校验 {ready}/{count} 个模组，重启游戏后再进房。",
-                    $"Verified {ready}/{count} mods. Restart the game before rejoining.")
-                : Text($"已校验 {ready}/{count} 个模组，仍有 {failures.Count} 项待处理。",
-                    $"Verified {ready}/{count} mods. {failures.Count} still need attention.");
+                ? Text($"已校验并启用 {ready}/{count} 个模组及所需前置，重启一次游戏后再进房。",
+                    $"Verified and enabled {ready}/{count} mods and their prerequisites. Restart once to rejoin.")
+                : Text($"已校验并启用 {ready}/{count} 个模组，仍有 {failures.Count} 项待处理。",
+                    $"Verified and enabled {ready}/{count} mods. {failures.Count} still need attention.");
             var details = failures.Count switch
             {
                 0 => "",

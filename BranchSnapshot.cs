@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using MegaCrit.Sts2.Core.Logging;
+using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Platform;
 using Microsoft.Win32;
 using Steamworks;
@@ -181,7 +182,8 @@ internal static class BranchSnapshot
             source = cache;
             package = package with { Folder = cache };
         }
-        return new StagedPackage([package], ct => InstallAsync(game, source, target.Id, files, ct));
+        return new StagedPackage([package], ct => InstallAsync(game, source, target.Id, files, ct),
+            Source: ModSource.ModsDirectory);
     }
 
     private static async Task<bool> VerifyAsync(string path, Dictionary<string, byte[]> files, CancellationToken token)

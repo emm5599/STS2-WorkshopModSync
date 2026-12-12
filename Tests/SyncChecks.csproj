@@ -5,9 +5,10 @@
     <RollForward>Major</RollForward>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Sts2Path Condition="'$(Sts2Path)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../..'))</Sts2Path>
     <Sts2ManagedDir Condition="'$(Sts2ManagedDir)' == ''">$(Sts2Path)/data_sts2_windows_x86_64</Sts2ManagedDir>
+    <DefineConstants Condition="Exists('../Public/SubscriptionWatch.cs')">$(DefineConstants);CHECK_WORKSHOP</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="sts2" HintPath="$(Sts2ManagedDir)/sts2.dll" />
@@ -15,5 +16,6 @@
     <Reference Include="GodotSharp" HintPath="$(Sts2ManagedDir)/GodotSharp.dll" />
     <Reference Include="Steamworks.NET" HintPath="$(Sts2ManagedDir)/Steamworks.NET.dll" />
     <Compile Include="../*.cs" />
+    <Compile Include="../Public/SubscriptionWatch.cs" Condition="Exists('../Public/SubscriptionWatch.cs')" />
   </ItemGroup>
 </Project>

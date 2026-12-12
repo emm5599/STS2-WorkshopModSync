@@ -9,7 +9,8 @@ internal sealed class RoomSync(
     IReadOnlyDictionary<string, ulong> mappings,
     IWorkshop workshop,
     string? gameVersion,
-    Action<string> progress)
+    Action<string> progress,
+    Action<string[], ModSource> enable)
 {
     private readonly Dictionary<string, ModManifest> _verified = new(StringComparer.Ordinal);
     private readonly HashSet<ulong> _visiting = [];
@@ -56,7 +57,7 @@ internal sealed class RoomSync(
         {
             progress(Text($"Steam 正在获取并校验 {label}…", $"Steam is fetching and verifying {label}…"));
             var package = await workshop.StageAsync(itemId, target, token);
-            var bundled = ValidatePackage(target, package.Mods);
+            var bundled = ValidatePackage(target, package, itemId);
 
             foreach (var child in package.Children ?? [])
             {
@@ -105,6 +106,7 @@ internal sealed class RoomSync(
 
             token.ThrowIfCancellationRequested();
             await package.Activate(token);
+            enable(bundled.Keys.ToArray(), package.Source);
             _activated.Add(itemId);
             foreach (var manifest in bundled.Values)
             {
@@ -122,7 +124,8 @@ internal sealed class RoomSync(
         foreach (var mod in local.Where(mod => mod.manifest?.id == target.Id))
         {
             var manifest = mod.manifest!;
-            if (mod.state == ModLoadState.Disabled && target.Matches(manifest))
+            if (mod.state == ModLoadState.Disabled && mod.modSource != ModSource.SteamWorkshop
+                && target.Matches(manifest))
             {
                 throw new SyncIssue(Text("所需版本已安装，请在模组管理器启用后重启。",
                     "The required version is installed. Enable it in the mod manager and restart."));
@@ -148,8 +151,9 @@ internal sealed class RoomSync(
         }
     }
 
-    private Dictionary<string, ModManifest> ValidatePackage(ModRequirement? target, IReadOnlyList<PackageMod> package)
+    private Dictionary<string, ModManifest> ValidatePackage(ModRequirement? target, StagedPackage staged, ulong item)
     {
+        var package = staged.Mods;
         if (package.Count == 0)
             throw new SyncIssue(Text("工坊包没有可用的模组清单。", "No mod manifest found in the Workshop item."));
         if (target != null && !package.Any(mod => target.Matches(mod.Manifest)))
@@ -165,8 +169,17 @@ internal sealed class RoomSync(
         foreach (var mod in package)
         {
             var manifest = mod.Manifest;
-            if (local.Any(m => m.manifest?.id == manifest.id && m.state == ModLoadState.Disabled))
-                throw new SyncIssue(Text($"请在 Modding 启用 {Display(manifest.id!)}。", $"Enable {Display(manifest.id!)} in Modding."));
+            if (!ModRequirement.ValidId(manifest.id) || manifest.id == Plugin.Id ||
+                local.Any(m => m.manifest?.id == manifest.id && m.modSource == staged.Source
+                    && (staged.Source == ModSource.ModsDirectory || m.workshopId != item)))
+                throw new SyncIssue(Text("有同 ID 的其他副本，请先在 Modding 核对。",
+                    "Resolve the other copy of this mod ID in Modding first."));
+            if (manifest.id != target?.Id && target != null && !manifest.affectsGameplay
+                && !package.Any(p => p.Manifest.dependencies?.Any(d => d?.id == manifest.id) == true)
+                && local.Any(m => m.state == ModLoadState.Disabled && m.manifest?.id == manifest.id
+                    && m.modSource == staged.Source))
+                throw new SyncIssue(Text("包中含有被手动停用的附加模组，请先在 Modding 核对。",
+                    "A bundled optional mod was manually disabled. Check Modding first."));
             if (!bundled.TryAdd(manifest.id!, manifest))
             {
                 throw new SyncIssue(Text("工坊包中有同 ID 的多个副本。", "The Workshop package contains duplicate mod IDs."));
